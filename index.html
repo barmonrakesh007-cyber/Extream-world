@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>EXTREME WORLD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071321;color:white;font-family:Arial;overflow:hidden}
+canvas{width:100vw;height:100vh;display:block}
+#top{position:absolute;top:12px;left:12px;font-weight:bold;font-size:20px;text-shadow:0 2px 5px black}
+#info{position:absolute;right:12px;top:12px;text-align:right;font-size:13px;text-shadow:0 2px 5px black}
+#mission{position:absolute;top:75px;left:12px;background:#071b2bcc;padding:10px;border:1px solid #49dfff;border-radius:10px;font-size:12px}
+button{background:#092c43dd;color:white;border:1px solid #54dfff;border-radius:13px;padding:13px;font-weight:bold}
+#switch{position:absolute;top:75px;right:12px}
+#controls{position:absolute;bottom:20px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(2,58px);gap:7px}
+.pad button{height:58px;font-size:20px}
+.actions{display:flex;flex-direction:column;gap:9px}
+.actions button{width:70px;height:55px;font-size:12px}
+#start{position:absolute;inset:0;background:linear-gradient(145deg,#061525,#14506a);display:grid;place-items:center}
+.panel{text-align:center;padding:25px;width:90%;max-width:420px;background:#09253a;border:1px solid #50dfff;border-radius:22px}
+.panel h1{font-size:35px;color:#65eaff}
+#start button{background:linear-gradient(90deg,#00b9e8,#31d7ae);color:#001522;font-size:18px;padding:16px 35px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">EXTREME WORLD</div>
+<div id="info"><span id="mode">DRIVING</span><br><span id="speed">0 KM/H</span><br>HEALTH: 100%</div>
+<div id="mission">EXPLORE THE OPEN WORLD</div>
+<button id="switch">SWITCH MODE</button>
+<div id="controls">
+<div class="pad">
+<button data-k="left">◀</button><button data-k="right">▶</button>
+<button data-k="back">▼</button><button data-k="forward">▲</button>
+</div>
+<div class="actions">
+<button id="race">START RACE</button>
+<button id="attack">⚔ ATTACK</button>
+<button id="jump">JUMP</button>
+</div>
+</div>
+<div id="start"><div class="panel">
+<h1>EXTREME WORLD</h1>
+<p>OPEN WORLD • SUPERCARS • SWORD COMBAT</p>
+<p>Explore the city, drive your supercar and enter races!</p>
+<button id="go">START GAME</button>
+<p style="font-size:11px;color:#9bb">Mobile game prototype V1.0</p>
+</div></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+let W,H,mode='car',speed=0,angle=0,x=0,z=0,race=false,score=0,slash=0;
+let keys={};
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+onresize=resize;resize();
+function road(){
+let sky=g.createLinearGradient(0,0,0,H);
+sky.addColorStop(0,'#102b50');sky.addColorStop(.6,'#e28a68');sky.addColorStop(1,'#263c43');
+g.fillStyle=sky;g.fillRect(0,0,W,H);
+g.fillStyle='#263f39';g.beginPath();g.moveTo(0,H*.5);
+for(let i=0;i<=W;i+=20)g.lineTo(i,H*.4+Math.sin(i*.013)*65+Math.cos(i*.025)*25);
+g.lineTo(W,H);g.lineTo(0,H);g.fill();
+g.fillStyle='#34434c';g.beginPath();g.moveTo(W*.38,H*.55);g.lineTo(W*.62,H*.55);g.lineTo(W*1.4,H);g.lineTo(-W*.4,H);g.fill();
+g.strokeStyle='#e7d9a0';g.lineWidth=3;
+for(let i=0;i<8;i++){let y=H*.57+i*H*.07,w=4+i*8;g.beginPath();g.moveTo(W/2-w,y);g.lineTo(W/2+w,y);g.stroke()}
+for(let i=0;i<13;i++){
+let bx=(i*173-x*.3)%(W+100);if(bx<0)bx+=W+100;
+let by=H*.42+(i%4)*18;
+g.fillStyle=['#1a4353','#294c59','#355665'][i%3];
+g.fillRect(bx,by,38,100+(i%3)*35);
+g.fillStyle='#65dfff88';
+for(let j=0;j<3;j++)g.fillRect(bx+7+j*10,by+12,5,9);
+}
+}
+function car(){
+let y=H*.77;g.save();g.translate(W/2,y);g.rotate(angle*.15);
+g.fillStyle='#0009';g.beginPath();g.ellipse(0,18,58,17,0,0,7);g.fill();
+g.fillStyle='#00a9e9';g.beginPath();g.moveTo(-50,12);g.lineTo(-39,-16);g.lineTo(-20,-27);g.lineTo(23,-27);g.lineTo(46,-10);g.lineTo(52,12);g.closePath();g.fill();
+g.fillStyle='#b9efff';g.beginPath();g.moveTo(-20,-25);g.lineTo(-12,-39);g.lineTo(19,-39);g.lineTo(33,-16);g.closePath();g.fill();
+g.fillStyle='#ffedaa';g.fillRect(-43,0,12,5);g.fillRect(32,0,12,5);
+g.restore();
+}
+function person(){
+let y=H*.76;g.fillStyle='#182f4c';g.fillRect(W/2-10,y-35,20,35);
+g.fillStyle='#d9a17d';g.beginPath();g.arc(W/2,y-43,10,0,7);g.fill();
+g.strokeStyle='#ddd';g.lineWidth=5;g.beginPath();g.moveTo(W/2+8,y-25);g.lineTo(W/2+25,y-45);g.stroke();
+g.strokeStyle='#d8f7ff';g.lineWidth=3;g.beginPath();g.moveTo(W/2+25,y-45);g.lineTo(W/2+44,y-59);g.stroke();
+if(slash>0){g.strokeStyle='#7df4ff';g.lineWidth=5;g.beginPath();g.arc(W/2,y-35,48,-1,1);g.stroke();slash--}
+}
+function draw(){
+road();
+if(mode==='car')car();else person();
+if(race){g.strokeStyle='#5ef4ff';g.lineWidth=6;g.strokeRect(W/2-45,H*.45,90,55);g.fillStyle='white';g.font='bold 18px Arial';g.textAlign='center';g.fillText('CHECKPOINT '+(score+1)+'/5',W/2,130)}
+}
+let last=0;
+function loop(t){let dt=Math.min((t-last)/1000,.04);last=t;
+if(mode==='car'){
+if(keys.forward)speed+=130*dt;
+if(keys.back)speed-=100*dt;
+speed*=Math.pow(.985,dt*60);
+speed=Math.max(-30,Math.min(250,speed));
+if(keys.left)angle-=2*dt;if(keys.right)angle+=2*dt;
+x+=Math.sin(angle)*speed*dt;z+=Math.cos(angle)*speed*dt;
+}else{
+speed=0;if(keys.left)x-=100*dt;if(keys.right)x+=100*dt;
+if(keys.forward)z+=100*dt;if(keys.back)z-=100*dt;
+}
+document.getElementById('speed').textContent=Math.round(Math.abs(speed))+' KM/H';
+draw();requestAnimationFrame(loop)}
+document.querySelectorAll('[data-k]').forEach(b=>{
+let k=b.dataset.k;
+b.onpointerdown=e=>{e.preventDefault();keys[k]=true};
+b.onpointerup=b.onpointerleave=b.onpointercancel=e=>{keys[k]=false};
+});
+onkeydown=e=>{let m={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key])keys[m[e.key]]=true};
+onkeyup=e=>{let m={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key])keys[m[e.key]]=false};
+document.getElementById('go').onclick=()=>document.getElementById('start').remove();
+document.getElementById('switch').onclick=()=>{
+mode=mode==='car'?'foot':'car';
+document.getElementById('mode').textContent=mode==='car'?'DRIVING':'SWORD COMBAT';
+document.getElementById('mission').textContent=mode==='car'?'EXPLORE AND RACE':'SWORD COMBAT MODE';
+};
+document.getElementById('attack').onclick=()=>{if(mode==='foot')slash=15};
+document.getElementById('jump').onclick=()=>{if(mode==='foot'){document.getElementById('mission').textContent='JUMP!'}};
+document.getElementById('race').onclick=()=>{
+if(mode!=='car'){document.getElementById('mission').textContent='ENTER CAR TO RACE';return}
+race=true;score=0;document.getElementById('mission').textContent='RACE STARTED! DRIVE!';
+setTimeout(()=>{if(race){score++;if(score>=5){race=false;document.getElementById('mission').textContent='RACE COMPLETE!';}else document.getElementById('mission').textContent='CHECKPOINT '+(score+1)+'/5';}},3000);
+};
+requestAnimationFrame(loop);
+</script>
+</body></html>
